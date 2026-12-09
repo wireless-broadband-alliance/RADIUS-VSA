@@ -224,7 +224,7 @@ NANOS
  - An unsigned 32-bit integer representing the number of currency units, as
 identified by the currency-code, charged for a kilobyte (1024 bytes) of data
 
-The number of currency units per kilobyte is calculated using the following 
+The number of currency units per kilobyte is calculated using the following
 equation:
 
 NANOS*10e-9
@@ -277,7 +277,7 @@ Identity-Provider
  identifier. Two namespace identifiers are defined for use in the
  Identity-Provider VSA:
     - "0"  (0x30)	: 	TADIG code - This identifier is used to indicate that the
-remaining characters of the string are used to indicate a Transferred Account 
+remaining characters of the string are used to indicate a Transferred Account
 Data Interchange Group (TADIG) codes, as defined by GSMA.
     - "4"  (0x34)	: 	WBAID - This identifier is used to indicate that the
 remaining characters of the string are used to indicate a WBAID.
@@ -331,6 +331,323 @@ Bandwidth
  - A 24-bit unsigned integer representing the per-user-sustained bandwidth in
 bits per second.
 
+---
+
+# WBA Quality Metrics VSAs
+
+WBA and WBA-member companies are committed to using IETF's RADEXT group to 
+define a standards track IETF RFC that specifies the ability to signal Wi-Fi 
+quality metrics between a RADIUS NAS and a RADIUS server. 
+
+While there is alignment on this longer-term direction, it is accepted that 
+IETF's RFC process will take time to complete. This delay to the allocation of 
+RADIUS type numbers by IANA will prevent demonstrations of quality metrics 
+functionality and multi-vendor interoperability.
+
+In order to accommodate this situation, WBA's Access Network Metrics project 
+agreed to use the publicly available WBA VSAs as the baseline for 
+proof-of-concepts, demonstrations and early vendor interoperability testing. 
+Hereafter is the definition of the WBA's Quality Metrics VSAs, allowing 
+enhancements to the original definition in that addressing omissions, errors and 
+possible enhancements to the initial proposal. 
+
+**Implementers SHOULD monitor this page for refinements and updates to these 
+definitions.**
+
+## Quality-Metric Attribute Definitions
+
+Each Quality-Metric is encoded as a separate VSA as defined in section 5.26 of 
+[RFC2865] using the Vendor-ID 14122 for the Wireless Broadband Alliance, Inc. 
+The metrics are encoded using complex-data types, as described in section 3.2.3 
+of [RFC6158].
+
+While section 3.2.4 of [RFC6158] generally discourages the use of complex data 
+types when viable alternatives exist, this document adopts them to maintain 
+logical cohesion between the reported metric, the calculation algorithm, and the
+associated algorithm parameters. This approach avoids the proliferation of 
+fragmented, atomic VSAs that would otherwise be required to represent these 
+metrics. By encapsulating related fields within a single VSA, this design 
+reduces complexity in non-RADIUS systems and avoids the operational awkwardness 
+of requiring multiple, loosely-coupled attributes to convey a single, unified 
+measurement.
+
+This usage is consistent with the provision in section 2.1 of [RFC6158] that 
+states that complex data types may be employed where they reduce complexity or 
+where basic data types would necessitate cumbersome grouping mechanisms.
+
+### WBA-WAN-RTT Attribute
+
+The WAN Round Trip Time (RTT) can be measured by the Wi-Fi infrastructure using 
+a well-known anycast IP address, e.g., linked to a DNS service, that 
+automatically routes to the closest destination.
+
+In all cases of signalling WAN-RTT, the NAS SHOULD use multiple measurements 
+when calculating the reported value according to the Algorithm, Time-Window, 
+Sample-Period and/or Exponential-Moving-Average. 
+
+Where the Wi-Fi access points supports multiple WLANs that operate using 
+different policy based routing decisions, the WAN-RTT metric SHOULD only 
+correspond to the WLAN associated with the RADIUS session.
+
+~~~~~~~~~~
+0                   1                   2                   3
+0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Type      |  Length       |        Vendor-ID = 14122
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   Vendor-ID = 14122 (cont)     | sub-type (100)|   Sub-Length  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|           Algorithm           |          Time-Window          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                            WAN-RTT                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|        Sample-Period          |  Exponential-Moving-Average   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~~~~~~~
+
+**Algorithm**: An unsigned 16 bit value encoding the algorithm used to calculate the
+WAN-RTT parameter:
+
+- 0 - Instantaneous round-trip time
+- 1 - Maximum round-trip time
+- 2 - Minimum round-trip time
+- 3 - Median round-trip time
+- 4 - Linear-Average round-trip time
+- 5 - Exponential-Average round-trip time
+
+**Time-Window**: An unsigned 16 bit value representing the time window duration in 
+seconds. Set to zero when algorithm is 5. 
+
+**WAN-RTT**: An unsigned 32 bit value representing the calculated Wide Area Network 
+Round Trip Time in milliseconds.
+
+**Sample-Period**: An unsigned 16 bit value representing the sample period in 
+milliseconds. Set to zero when algorithm is not 5.
+
+**Exponential-Moving-Average**: An unsigned 16 bit value, n, representing the 
+weight of the exponential moving average, where the exponential weight is 2^n. 
+Set to zero when algorithm is not 5.
+
+### WBA-Chan-Util Attribute
+
+Used to signal the percentage of time an access point considers the channel busy 
+due to IEEE 802.11 traffic.
+
+In all cases of signalling Channel-Utilization, the NAS SHOULD use multiple 
+measurements when calculating the reported value according to the Algorithm, 
+Time-Window, Sample-Period and/or Exponential-Moving-Average.
+
+Where the Wi-Fi access point supports multiple WLANs that operate using 
+different bands and/or radios, the reported Channel-Utilization MUST only 
+correspond to the channel utilization associated with the signaled band/radio.
+
+~~~~~~~~~~
+0                   1                   2                   3
+0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Type      |  Length       |        Vendor-ID = 14122
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   Vendor-ID = 14122 (cont)     | sub-type (101)|   Sub-Length  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|           Algorithm           |          Time-Window          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Band      |     Radio     |     Channel-Utilization       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|        Sample-Period          |  Exponential-Moving-Average   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~~~~~~~
+
+**Algorithm**: An unsigned 16 bit value encoding the algorithm used to calculate the
+Channel-Utilization parameter:
+
+- 0 - Instantaneous round-trip time
+- 1 - Maximum round-trip time
+- 2 - Minimum round-trip time
+- 3 - Median round-trip time
+- 4 - Linear-Average round-trip time
+- 5 - Exponential-Average round-trip time
+
+**Time-Window**: An unsigned 16 bit value representing the time window duration in 
+seconds. Set to zero when algorithm is 5. 
+
+**Band**: An 8-bit unsigned integer representing the Wi-Fi band:
+
+- 1 - 2.4 GHz Band
+- 2 - 5 GHz Band
+- 3 - 6 GHz Band
+
+**Radio**: An 8-bit unsigned integer representing a radio instance that allows a 
+report to distinguish between an access point with multiple radios operating using common band.
+
+**Channel-Utilization**: A 16-bit unsigned integer representing the calculated 
+channel utilization percentage (0-100).
+
+**Sample-Period**: An unsigned 16 bit value representing the sample period in 
+milliseconds. Set to zero when algorithm is not 5.
+
+**Exponential-Moving-Average**: An unsigned 16 bit value, n, representing the 
+weight of the exponential moving average, where the exponential weight is 2^n. 
+Set to zero when algorithm is not 5.
+
+### WBA-Noise Attribute
+
+Used to signal the noise level in dBm as reported by the radio survey data from 
+the access point.
+
+In all cases of signalling Noise, the NAS SHOULD use multiple measurements when 
+calculating the reported value according to the Algorithm, Time-Window, 
+Sample-Period and/or Exponential-Moving-Average.
+
+Where the Wi-Fi access point supports multiple WLANs that operate using 
+different bands and/or radios, the reported noise MUST only correspond to the 
+noise level associated with the signaled band/radio.
+
+~~~~~~~~~~
+0                   1                   2                   3
+0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Type      |  Length       |        Vendor-ID = 14122
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   Vendor-ID = 14122 (cont)     | sub-type (102)|   Sub-Length  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|           Algorithm           |          Time-Window          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Band      |     Radio     |            Noise              |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|        Sample-Period          |  Exponential-Moving-Average   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~~~~~~~
+
+**Algorithm**: An unsigned 16 bit value encoding the algorithm used to calculate the
+Channel-Utilization parameter:
+
+- 0 - Instantaneous round-trip time
+- 1 - Maximum round-trip time
+- 2 - Minimum round-trip time
+- 3 - Median round-trip time
+- 4 - Linear-Average round-trip time
+- 5 - Exponential-Average round-trip time
+
+**Time-Window**: An unsigned 16 bit value representing the time window duration in 
+seconds. Set to zero when algorithm is 5. 
+
+**Band**: An 8-bit unsigned integer representing the Wi-Fi band:
+
+- 1 - 2.4 GHz Band
+- 2 - 5 GHz Band
+- 3 - 6 GHz Band
+
+**Radio**: An 8-bit unsigned integer representing a radio instance that allows a 
+report to distinguish between an access point with multiple radios operating using common band.
+
+**Noise**: A 16-bit signed integer, representing the calculated noise value in 
+dBm.
+
+**Sample-Period**: An unsigned 16 bit value representing the sample period in 
+milliseconds. Set to zero when algorithm is not 5.
+
+**Exponential-Moving-Average**: An unsigned 16 bit value, n, representing the 
+weight of the exponential moving average, where the exponential weight is 2^n. 
+Set to zero when algorithm is not 5.
+
+### WBA-STA-Count Attribute
+
+Used to report the number of Wi-Fi Stations associated with a WLAN Radio.
+
+In all cases of Station-Count, the NAS SHOULD use multiple measurements when 
+calculating the reported value according to the Algorithm, Time-Window, 
+Sample-Period and/or Exponential-Moving-Average.
+
+~~~~~~~~~~
+0                   1                   2                   3
+0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Type      |  Length       |        Vendor-ID = 14122
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   Vendor-ID = 14122 (cont)     | sub-type (103)|   Sub-Length  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|           Algorithm           |          Time-Window          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Band      |     Radio     |        Station-Count          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~~~~~~~
+
+**Algorithm**: An unsigned 16 bit value encoding the algorithm used to calculate the
+Channel-Utilization parameter:
+
+- 0 - Instantaneous round-trip time
+- 1 - Maximum round-trip time
+- 2 - Minimum round-trip time
+- 3 - Median round-trip time
+- 4 - Linear-Average round-trip time
+
+**Time-Window**: An unsigned 16 bit value representing the time window duration in 
+seconds. Set to zero when algorithm is 5. 
+
+**Band**: An 8-bit unsigned integer representing the Wi-Fi band:
+
+- 1 - 2.4 GHz Band
+- 2 - 5 GHz Band
+- 3 - 6 GHz Band
+
+**Radio**: An 8-bit unsigned integer representing a radio instance that allows a 
+report to distinguish between an access point with multiple radios operating 
+using common band.
+
+**Station-Count**: A 16-bit unsigned integer representing the calculated station 
+count.
+
+### WBA-Min-RSSI Attribute
+
+An Wi-Fi access point configuration parameter representing the minimum RSSI 
+level for a device to associate/authenticate to the access point.
+
+~~~~~~~~~~
+0                   1                   2                   3
+0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Type      |  Length       |        Vendor-ID = 14122
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   Vendor-ID = 14122 (cont)     | sub-type (104)|   Sub-Length  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Band      |     Radio     |           Min-RSSI            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~~~~~~~
+
+**Band**: An 8-bit unsigned integer representing the Wi-Fi band:
+
+- 0 - Identical for all bands
+- 1 - 2.4 GHz Band
+- 2 - 5 GHz Band
+- 3 - 6 GHz Band
+
+**Radio**: An 8-bit unsigned integer representing a radio instance that allows a 
+report to distinguish between an access point with multiple radios operating 
+using common band.
+
+**Min-RSSI**: A 16-bit signed integer representing the configured value of 
+RSSI-min in dBm.
+
+### WBA-Wi-Fi-Global-OC Attribute
+
+Used to signal a Global Operating Class which in turn encodes band and channel 
+bandwidth information.
+
+~~~~~~~~~~
+0                   1                   2                   3
+0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|     Type      |  Length       |        Vendor-ID = 14122
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   Vendor-ID = 14122 (cont)     | sub-type (105)|   Sub-Length  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|  Supported-OC |  Supported-OC |   Supported-OC |      ...     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+~~~~~~~~~~
+
+**Supported-OC**: An 8 bit unsigned integer representing a supported operating 
+class broadcast by the AP, as defined in [IEEE80211] Annex E.
+
 
 ---
 
@@ -347,6 +664,12 @@ may be found in which kinds of packets, and in what quantity.
 | 0+      | 0-1    | 0      | 0        | 0-1         | 15              | WBA-Linear-Volume-Rate|
 | 0       | 0-1    | 0      | 0        | 0           | 16              | WBA-Identity-Provider|
 | 0+      | 0      | 0      | 0        | 0           | 17              | WBA-Custom-SLA|
+| 0-1     | 0      | 0      | 0        | 0-1         | 100             | WBA-WAN-RTT Attribute|
+| 0+      | 0      | 0      | 0        | 0+          | 101             | WBA-Chan-Util|
+| 0+      | 0      | 0      | 0        | 0+          | 102             | WBA-Noise|
+| 0+      | 0      | 0      | 0        | 0+          | 103             | WBA-Station-Count|
+| 0+      | 0      | 0      | 0        | 0+          | 104             | WBA-Min-RSSI|
+| 0-1     | 0      | 0      | 0        | 0-1         | 105             | WBA-Wi-Fi-Global-OC|
 
 
 The following table defines the meaning of the above table entries.
